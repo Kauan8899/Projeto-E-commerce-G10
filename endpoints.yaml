@@ -1,0 +1,175 @@
+openapi: 3.0.3
+
+info:
+  title: G10 Store API
+  description: Documentação dos endpoints do e-commerce G10 Store.
+  version: 1.0.0
+
+tags:
+  - name: Autenticação
+  - name: Produtos
+  - name: Carrinho
+  - name: Compra
+
+paths:
+
+  /login:
+    post:
+      tags:
+        - Autenticação
+      summary: Realizar login
+      description: Valida o e-mail e a senha do cliente.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - email
+                - senha
+              properties:
+                email:
+                  type: string
+                  format: email
+                senha:
+                  type: string
+                  format: password
+      responses:
+        '302':
+          description: Login realizado e redirecionamento para produtos
+        '200':
+          description: E-mail ou senha incorretos
+
+  /cadastro:
+    post:
+      tags:
+        - Autenticação
+      summary: Cadastrar cliente
+      description: Cadastra um novo cliente após validar e-mail e senhas.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - nome
+                - email
+                - senha
+                - confirmarSenha
+              properties:
+                nome:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                senha:
+                  type: string
+                  format: password
+                confirmarSenha:
+                  type: string
+                  format: password
+      responses:
+        '302':
+          description: Cadastro concluído ou redirecionamento em caso de erro
+
+  /redefinirSenha:
+    post:
+      tags:
+        - Autenticação
+      summary: Redefinir senha
+      description: Altera a senha de um cliente cadastrado.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - email
+                - senha
+                - confirmarSenha
+              properties:
+                email:
+                  type: string
+                  format: email
+                senha:
+                  type: string
+                  format: password
+                confirmarSenha:
+                  type: string
+                  format: password
+      responses:
+        '302':
+          description: Senha alterada ou redirecionamento em caso de erro
+
+  /produtos:
+    get:
+      tags:
+        - Produtos
+      summary: Listar produtos
+      description: Busca os produtos cadastrados no banco e exibe a página de produtos.
+      responses:
+        '200':
+          description: Lista de produtos carregada
+
+  /carrinho:
+    get:
+      tags:
+        - Carrinho
+      summary: Abrir carrinho
+      description: Exibe a página do carrinho.
+      responses:
+        '200':
+          description: Carrinho exibido
+
+    post:
+      tags:
+        - Carrinho
+      summary: Alterar carrinho
+      description: Adiciona, atualiza ou remove produtos do carrinho.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                acao:
+                  type: string
+                  enum:
+                    - adicionar
+                    - atualizar
+                    - remover
+                produtoId:
+                  type: integer
+                quantidade:
+                  type: integer
+                  minimum: 0
+      responses:
+        '302':
+          description: Operação realizada e redirecionamento para o carrinho
+
+  /checkout:
+    get:
+      tags:
+        - Compra
+      summary: Abrir checkout
+      description: Exibe a página de checkout e pagamento.
+      responses:
+        '200':
+          description: Checkout exibido
+
+  /finalizarCompra:
+    post:
+      tags:
+        - Compra
+      summary: Finalizar compra
+      description: >
+        Confere novamente o estoque de todos os itens,
+        diminui o estoque, calcula o total, salva os dados
+        da última compra na sessão e limpa o carrinho.
+      responses:
+        '302':
+          description: Compra finalizada ou redirecionamento por estoque insuficiente

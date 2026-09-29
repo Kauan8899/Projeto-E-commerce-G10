@@ -1,0 +1,16 @@
+<component name="ArtifactManager">
+  <artifact type="exploded-war" name="E-commerce G10:Web exploded">
+    <output-path>$PROJECT_DIR$/out/artifacts/E_commerce_G10_Web_exploded</output-path>
+    <root id="root">
+      <element id="directory" name="WEB-INF">
+        <element id="directory" name="classes">
+          <element id="module-output" name="E-commerce G10" />
+        </element>
+        <element id="directory" name="lib">
+          <element id="file-copy" path="$PROJECT_DIR$/../mysql-connector-j-9.4.0/mysql-connector-j-9.4.0/mysql-connector-j-9.4.0.jar" />
+        </element>
+      </element>
+      <element id="javaee-facet-resources" facet="E-commerce G10/web/Web" />
+    </root>
+  </artifact>
+</component>
