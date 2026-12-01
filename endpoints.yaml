@@ -1,175 +1,309 @@
 openapi: 3.0.3
-
 info:
-  title: G10 Store API
-  description: Documentação dos endpoints do e-commerce G10 Store.
-  version: 1.0.0
-
-tags:
-  - name: Autenticação
-  - name: Produtos
-  - name: Carrinho
-  - name: Compra
-
+  title: G10 Store · Catálogo
+  version: 2.0.0
+  description: Catálogo público para leitura. Gravações usam token Bearer. A remoção de um produto conserva os itens de pedidos anteriores.
+servers:
+- url: /g10
 paths:
-
-  /login:
-    post:
-      tags:
-        - Autenticação
-      summary: Realizar login
-      description: Valida o e-mail e a senha do cliente.
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              type: object
-              required:
-                - email
-                - senha
-              properties:
-                email:
-                  type: string
-                  format: email
-                senha:
-                  type: string
-                  format: password
-      responses:
-        '302':
-          description: Login realizado e redirecionamento para produtos
-        '200':
-          description: E-mail ou senha incorretos
-
-  /cadastro:
-    post:
-      tags:
-        - Autenticação
-      summary: Cadastrar cliente
-      description: Cadastra um novo cliente após validar e-mail e senhas.
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              type: object
-              required:
-                - nome
-                - email
-                - senha
-                - confirmarSenha
-              properties:
-                nome:
-                  type: string
-                email:
-                  type: string
-                  format: email
-                senha:
-                  type: string
-                  format: password
-                confirmarSenha:
-                  type: string
-                  format: password
-      responses:
-        '302':
-          description: Cadastro concluído ou redirecionamento em caso de erro
-
-  /redefinirSenha:
-    post:
-      tags:
-        - Autenticação
-      summary: Redefinir senha
-      description: Altera a senha de um cliente cadastrado.
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              type: object
-              required:
-                - email
-                - senha
-                - confirmarSenha
-              properties:
-                email:
-                  type: string
-                  format: email
-                senha:
-                  type: string
-                  format: password
-                confirmarSenha:
-                  type: string
-                  format: password
-      responses:
-        '302':
-          description: Senha alterada ou redirecionamento em caso de erro
-
-  /produtos:
+  /api/produtos:
     get:
-      tags:
-        - Produtos
-      summary: Listar produtos
-      description: Busca os produtos cadastrados no banco e exibe a página de produtos.
+      summary: Consultar catálogo
+      parameters:
+      - name: busca
+        in: query
+        schema:
+          type: string
       responses:
         '200':
-          description: Lista de produtos carregada
-
-  /carrinho:
-    get:
-      tags:
-        - Carrinho
-      summary: Abrir carrinho
-      description: Exibe a página do carrinho.
-      responses:
-        '200':
-          description: Carrinho exibido
-
+          description: Consulta concluída
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Produto'
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
     post:
-      tags:
-        - Carrinho
-      summary: Alterar carrinho
-      description: Adiciona, atualiza ou remove produtos do carrinho.
+      summary: Criar produto
+      security:
+      - admin: []
       requestBody:
         required: true
         content:
-          application/x-www-form-urlencoded:
+          application/json:
             schema:
-              type: object
-              properties:
-                acao:
-                  type: string
-                  enum:
-                    - adicionar
-                    - atualizar
-                    - remover
-                produtoId:
-                  type: integer
-                quantidade:
-                  type: integer
-                  minimum: 0
+              $ref: '#/components/schemas/DadosProduto'
       responses:
-        '302':
-          description: Operação realizada e redirecionamento para o carrinho
-
-  /checkout:
+        '201':
+          description: Produto cadastrado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Produto'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '413':
+          description: Corpo acima de 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '415':
+          description: Envie application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    options:
+      summary: Consultar métodos disponíveis
+      responses:
+        '204':
+          description: Operação concluída sem corpo
+          headers:
+            Allow:
+              schema:
+                type: string
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/produtos/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
     get:
-      tags:
-        - Compra
-      summary: Abrir checkout
-      description: Exibe a página de checkout e pagamento.
+      summary: Consultar produto
       responses:
         '200':
-          description: Checkout exibido
-
-  /finalizarCompra:
-    post:
-      tags:
-        - Compra
-      summary: Finalizar compra
-      description: >
-        Confere novamente o estoque de todos os itens,
-        diminui o estoque, calcula o total, salva os dados
-        da última compra na sessão e limpa o carrinho.
+          description: Consulta concluída
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Produto'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Produto inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    put:
+      summary: Substituir dados do produto
+      description: A alteração de preço ou estoque será conferida novamente quando um carrinho for confirmado.
+      security:
+      - admin: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DadosProduto'
       responses:
-        '302':
-          description: Compra finalizada ou redirecionamento por estoque insuficiente
+        '204':
+          description: Operação concluída sem corpo
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Produto inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '413':
+          description: Corpo acima de 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '415':
+          description: Envie application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    delete:
+      summary: Excluir produto
+      security:
+      - admin: []
+      responses:
+        '204':
+          description: Operação concluída sem corpo
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Produto inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    options:
+      summary: Consultar métodos disponíveis
+      responses:
+        '204':
+          description: Operação concluída sem corpo
+          headers:
+            Allow:
+              schema:
+                type: string
+        '405':
+          description: Método não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+components:
+  securitySchemes:
+    admin:
+      type: http
+      scheme: bearer
+  schemas:
+    DadosProduto:
+      type: object
+      required:
+      - nome
+      - descricao
+      - preco
+      - estoque
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
+        descricao:
+          type: string
+          minLength: 1
+          maxLength: 500
+        preco:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
+          description: Valor em reais exato em centavos. Zeros decimais adicionais são aceitos.
+        estoque:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        imagem:
+          type: string
+          nullable: true
+          maxLength: 100
+          pattern: ^[a-zA-Z0-9_-]+\.(png|jpg|webp)$
+    Produto:
+      allOf:
+      - $ref: '#/components/schemas/DadosProduto'
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+    Erro:
+      type: object
+      properties:
+        erro:
+          type: string
