@@ -1,309 +1,544 @@
 openapi: 3.0.3
+
 info:
-  title: G10 Store · Catálogo
-  version: 2.0.0
-  description: Catálogo público para leitura. Gravações usam token Bearer. A remoção de um produto conserva os itens de pedidos anteriores.
+  title: G10 Store - E-commerce
+  version: 1.0.0
+  description: |
+    Documentação dos endpoints do projeto G10 Store.
+
+    Sistema de comércio eletrônico desenvolvido em Java,
+    utilizando Servlets, JSP, JDBC, MySQL e arquitetura MVC.
+
+    Design Patterns utilizados:
+    - Command
+    - Factory Method
+    - Builder
+    - Decorator
+    - DAO
+
 servers:
-- url: /g10
+  - url: http://localhost:8080/G10
+    description: Servidor local Tomcat
+
+tags:
+  - name: Autenticação
+    description: Cadastro, login e gerenciamento de sessão.
+
+  - name: Catálogo
+    description: Consulta e pesquisa de produtos.
+
+  - name: Carrinho
+    description: Gerenciamento dos itens da compra.
+
+  - name: Checkout
+    description: Preparação e finalização da compra.
+
+  - name: Comprovante
+    description: Confirmação e comprovante da compra.
+
+  - name: API REST Produtos
+    description: Operações CRUD de produtos.
+
 paths:
-  /api/produtos:
+
+  /cadastro:
+    post:
+      tags:
+        - Autenticação
+      summary: Cadastrar cliente
+      description: |
+        Recebe os dados do cliente, valida as informações,
+        protege a senha utilizando hash e cadastra o usuário
+        no banco de dados através do ClienteDAO.
+
+        Controller responsável: CadastroController.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                nome:
+                  type: string
+                  example: Cliente Teste
+                email:
+                  type: string
+                  example: cliente@email.com
+                senha:
+                  type: string
+                  format: password
+                  example: SenhaTeste123
+      responses:
+        '302':
+          description: Redirecionamento após tentativa de cadastro.
+
+  /login:
+    post:
+      tags:
+        - Autenticação
+      summary: Realizar login
+      description: |
+        Recebe o email e a senha do cliente.
+        Consulta as credenciais através do ClienteDAO
+        e verifica a senha utilizando a classe Senhas.
+
+        Caso a autenticação seja válida, renova a sessão
+        HTTP e redireciona o cliente para os produtos.
+
+        Controller responsável: LoginController.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: cliente@email.com
+                senha:
+                  type: string
+                  format: password
+                  example: SenhaTeste123
+      responses:
+        '302':
+          description: Redirecionamento para produtos ou login com aviso.
+
+  /sair:
+    post:
+      tags:
+        - Autenticação
+      summary: Encerrar sessão
+      description: |
+        Invalida a sessão HTTP do cliente autenticado,
+        encerrando seu acesso às funcionalidades protegidas.
+
+        Controller responsável: SairController.
+      responses:
+        '302':
+          description: Redirecionamento para a página de login.
+
+  /redefinirSenha:
+    post:
+      tags:
+        - Autenticação
+      summary: Alterar senha
+      description: |
+        Identifica o cliente através da sessão HTTP,
+        verifica a senha atual e gera um novo hash.
+
+        Atualiza a senha no banco de dados através
+        do ClienteDAO e invalida a sessão em caso de sucesso.
+
+        Controller responsável: RedefinirSenhaController.
+      responses:
+        '302':
+          description: Redirecionamento para login ou formulário com aviso.
+
+  /produtos:
     get:
-      summary: Consultar catálogo
+      tags:
+        - Catálogo
+      summary: Listar produtos da loja
+      description: |
+        Exibe os produtos disponíveis no catálogo.
+
+        Permite pesquisar produtos pelo nome.
+        Os dados são consultados através do ProdutoDAO
+        e apresentados na página produtos.jsp.
+
+        Controller responsável: ProdutoController.
       parameters:
-      - name: busca
-        in: query
-        schema:
-          type: string
+        - name: busca
+          in: query
+          required: false
+          description: Nome ou termo utilizado para pesquisar produtos.
+          schema:
+            type: string
+          example: Mouse
       responses:
         '200':
-          description: Consulta concluída
+          description: Página HTML contendo os produtos.
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Possível redirecionamento pelo filtro de acesso.
+
+  /carrinho:
+    get:
+      tags:
+        - Carrinho
+      summary: Visualizar carrinho
+      description: |
+        Recupera os itens armazenados na sessão HTTP
+        e apresenta os produtos, quantidades,
+        subtotais e valor total do carrinho.
+
+        Controller responsável: CarrinhoController.
+      responses:
+        '200':
+          description: Página do carrinho.
+          content:
+            text/html:
+              schema:
+                type: string
+
+    post:
+      tags:
+        - Carrinho
+      summary: Manipular itens do carrinho
+      description: |
+        Permite adicionar, atualizar ou remover produtos.
+
+        Consulta o produto no banco quando necessário,
+        valida os dados da operação e atualiza os itens
+        armazenados na sessão HTTP.
+
+        Design Pattern: Command.
+
+        Cada operação é encapsulada em um comando:
+
+        - ComandoCarrinho.Adicionar
+        - ComandoCarrinho.Atualizar
+        - ComandoCarrinho.Remover
+
+        Controller responsável: CarrinhoController.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                acao:
+                  type: string
+                  description: Operação desejada.
+                  example: adicionar
+                produtoId:
+                  type: integer
+                  example: 1
+                quantidade:
+                  type: integer
+                  minimum: 1
+                  example: 2
+      responses:
+        '302':
+          description: Redirecionamento para o carrinho após a operação.
+
+  /checkout:
+    get:
+      tags:
+        - Checkout
+      summary: Preparar checkout
+      description: |
+        Recupera os itens do carrinho e prepara
+        a identificação do checkout.
+
+        Calcula o subtotal dos produtos e disponibiliza
+        as modalidades de compra padrão ou presente.
+
+        Design Patterns utilizados:
+
+        Factory Method:
+        Define a criação do cálculo de preço de acordo
+        com a modalidade selecionada.
+
+        Decorator:
+        Acrescenta o custo da embalagem de presente
+        ao preço original da compra.
+
+        Controller responsável: CheckoutController.
+      responses:
+        '200':
+          description: Página de checkout.
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirecionamento caso o carrinho esteja vazio.
+
+  /finalizarCompra:
+    post:
+      tags:
+        - Checkout
+      summary: Finalizar compra
+      description: |
+        Valida a identificação do checkout,
+        recupera os itens do carrinho e prepara
+        a modalidade selecionada.
+
+        Realiza a baixa de estoque através do ProdutoDAO,
+        utilizando uma transação no banco de dados.
+
+        Caso a operação seja concluída:
+        - Confirma a transação.
+        - Gera o comprovante.
+        - Limpa o carrinho.
+        - Redireciona para a página de sucesso.
+
+        Caso ocorra uma falha:
+        - Executa rollback.
+        - Preserva os itens do carrinho.
+        - Apresenta um aviso ao cliente.
+
+        Design Patterns utilizados:
+        - Factory Method
+        - Decorator
+        - Builder
+        - DAO
+
+        Controller responsável: FinalizarCompraController.
+      responses:
+        '302':
+          description: Redirecionamento para sucesso ou carrinho com aviso.
+
+  /compraSucesso.jsp:
+    get:
+      tags:
+        - Comprovante
+      summary: Exibir confirmação da compra
+      description: |
+        Apresenta a confirmação de que a compra
+        foi finalizada com sucesso.
+
+        Recupera os dados do comprovante da última compra
+        armazenado na sessão HTTP.
+      responses:
+        '200':
+          description: Página de confirmação da compra.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /comprovante.jsp:
+    get:
+      tags:
+        - Comprovante
+      summary: Visualizar comprovante
+      description: |
+        Apresenta o comprovante da última compra,
+        contendo os itens, valores e modalidade de embalagem.
+
+        Design Pattern: Builder.
+
+        A classe Comprovante.Builder permite construir
+        o comprovante por etapas, organizando os dados
+        necessários para a criação do objeto final.
+      responses:
+        '200':
+          description: Comprovante disponível para visualização ou impressão.
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/produtos:
+    get:
+      tags:
+        - API REST Produtos
+      summary: Listar produtos em JSON
+      description: |
+        Retorna os produtos cadastrados no banco de dados
+        no formato JSON.
+
+        Permite realizar pesquisas pelo nome do produto.
+
+        Diferentemente do endpoint /produtos, que retorna
+        uma página HTML, este endpoint fornece dados
+        para integração com outras aplicações.
+
+        Controller responsável: ProdutosApi.
+      parameters:
+        - name: busca
+          in: query
+          required: false
+          description: Termo de pesquisa.
+          schema:
+            type: string
+          example: Teclado
+      responses:
+        '200':
+          description: Lista de produtos retornada com sucesso.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Produto'
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '500':
-          description: Erro no catálogo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+
     post:
-      summary: Criar produto
-      security:
-      - admin: []
+      tags:
+        - API REST Produtos
+      summary: Cadastrar produto
+      description: |
+        Recebe os dados de um novo produto,
+        verifica a autorização e realiza sua inserção
+        no banco de dados através do ProdutoDAO.
+
+        Utiliza o método HTTP POST para criação
+        de um novo recurso.
+
+        Controller responsável: ProdutosApi.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DadosProduto'
+              $ref: '#/components/schemas/ProdutoEntrada'
       responses:
         '201':
-          description: Produto cadastrado
+          description: Produto cadastrado com sucesso.
           headers:
             Location:
+              description: Endereço do recurso criado.
               schema:
                 type: string
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Produto'
-        '400':
-          description: Dados inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '401':
-          description: Token ausente ou inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '413':
-          description: Corpo acima de 16 KiB
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '415':
-          description: Envie application/json
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '500':
-          description: Erro no catálogo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+
     options:
-      summary: Consultar métodos disponíveis
+      tags:
+        - API REST Produtos
+      summary: Consultar métodos da coleção
+      description: |
+        Informa quais métodos HTTP estão disponíveis
+        para o endpoint de coleção de produtos.
+
+        Os métodos são informados no cabeçalho Allow.
       responses:
         '204':
-          description: Operação concluída sem corpo
+          description: Métodos permitidos informados sem corpo de resposta.
           headers:
             Allow:
               schema:
                 type: string
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+                example: GET, POST, OPTIONS
+
   /api/produtos/{id}:
     parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
-        minimum: 1
+      - name: id
+        in: path
+        required: true
+        description: Identificador único do produto.
+        schema:
+          type: integer
+        example: 1
+
     get:
-      summary: Consultar produto
+      tags:
+        - API REST Produtos
+      summary: Buscar produto pelo ID
+      description: |
+        Recebe o identificador de um produto e realiza
+        uma consulta através do ProdutoDAO.
+
+        Caso o produto exista, retorna seus dados em JSON.
+
+        Caso não exista, retorna o status HTTP 404.
       responses:
         '200':
-          description: Consulta concluída
+          description: Produto encontrado.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Produto'
-        '400':
-          description: Dados inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '404':
-          description: Produto inexistente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '500':
-          description: Erro no catálogo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+          description: Produto não encontrado.
+
     put:
-      summary: Substituir dados do produto
-      description: A alteração de preço ou estoque será conferida novamente quando um carrinho for confirmado.
-      security:
-      - admin: []
+      tags:
+        - API REST Produtos
+      summary: Atualizar produto
+      description: |
+        Recebe o ID e os novos dados do produto.
+
+        Verifica a autorização e realiza a atualização
+        do registro no banco de dados através do DAO.
+
+        Utiliza o método HTTP PUT para atualização
+        de um recurso existente.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DadosProduto'
+              $ref: '#/components/schemas/ProdutoEntrada'
       responses:
         '204':
-          description: Operação concluída sem corpo
-        '400':
-          description: Dados inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '401':
-          description: Token ausente ou inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '404':
-          description: Produto inexistente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '413':
-          description: Corpo acima de 16 KiB
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '415':
-          description: Envie application/json
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '500':
-          description: Erro no catálogo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+          description: Produto atualizado com sucesso.
+
     delete:
+      tags:
+        - API REST Produtos
       summary: Excluir produto
-      security:
-      - admin: []
+      description: |
+        Recebe o identificador do produto,
+        verifica a autorização e executa a exclusão
+        do registro no banco de dados.
+
+        Utiliza o método HTTP DELETE para remoção
+        de um recurso existente.
       responses:
         '204':
-          description: Operação concluída sem corpo
-        '400':
-          description: Dados inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '401':
-          description: Token ausente ou inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '404':
-          description: Produto inexistente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '500':
-          description: Erro no catálogo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+          description: Produto excluído com sucesso.
+
     options:
-      summary: Consultar métodos disponíveis
+      tags:
+        - API REST Produtos
+      summary: Consultar métodos de um produto
+      description: |
+        Informa os métodos HTTP permitidos para
+        um produto identificado pelo ID.
       responses:
         '204':
-          description: Operação concluída sem corpo
+          description: Métodos permitidos informados no cabeçalho Allow.
           headers:
             Allow:
               schema:
                 type: string
-        '405':
-          description: Método não permitido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
+                example: GET, PUT, DELETE, OPTIONS
+
 components:
-  securitySchemes:
-    admin:
-      type: http
-      scheme: bearer
   schemas:
-    DadosProduto:
+
+    Produto:
       type: object
-      required:
-      - nome
-      - descricao
-      - preco
-      - estoque
+      description: Representação de um produto cadastrado.
+      properties:
+        id:
+          type: integer
+          example: 1
+        nome:
+          type: string
+          example: Mouse Gamer
+        descricao:
+          type: string
+          example: Mouse gamer com sensor óptico
+        preco:
+          type: number
+          format: double
+          example: 149.90
+        estoque:
+          type: integer
+          example: 20
+
+    ProdutoEntrada:
+      type: object
+      description: Dados utilizados para cadastro ou atualização.
       properties:
         nome:
           type: string
-          minLength: 1
-          maxLength: 120
+          example: Teclado Mecânico
         descricao:
           type: string
-          minLength: 1
-          maxLength: 500
+          example: Teclado mecânico RGB
         preco:
           type: number
-          minimum: 0
-          maximum: 99999999.99
-          multipleOf: 0.01
-          description: Valor em reais exato em centavos. Zeros decimais adicionais são aceitos.
+          format: double
+          example: 249.90
         estoque:
           type: integer
-          minimum: 0
-          maximum: 2147483647
-        imagem:
-          type: string
-          nullable: true
-          maxLength: 100
-          pattern: ^[a-zA-Z0-9_-]+\.(png|jpg|webp)$
-    Produto:
-      allOf:
-      - $ref: '#/components/schemas/DadosProduto'
-      - type: object
-        required:
-        - id
-        properties:
-          id:
-            type: integer
-    Erro:
-      type: object
-      properties:
-        erro:
-          type: string
+          example: 15
