@@ -47,4 +47,10 @@ public record Estoque(int quantidadeDisponivel, int quantidadeReservada, int qua
         return new Estoque(quantidadeDisponivel - quantidade.valor(), quantidadeReservada, quantidadeMinima,
                 quantidadeMaxima, localizacao, lote, custoMedioUnitario, situacao, dataUltimaEntrada, momentoDaSaida);
     }
+
+    /** Devolve unidades de uma compra que não foi concluída. */
+    public Estoque devolver(Quantidade quantidade) {
+        return new Estoque(quantidadeDisponivel + quantidade.valor(), quantidadeReservada, quantidadeMinima,
+                quantidadeMaxima, localizacao, lote, custoMedioUnitario, situacao, dataUltimaEntrada, dataUltimaSaida);
+    }
 }

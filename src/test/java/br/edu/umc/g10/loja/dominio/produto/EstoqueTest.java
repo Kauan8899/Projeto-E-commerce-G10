@@ -41,6 +41,14 @@ class EstoqueTest {
     }
 
     @Test
+    void devolverSomaAsUnidadesERecalculaASituacao() {
+        Estoque depois = DadosDeTeste.estoque(0).devolver(new Quantidade(5));
+
+        assertThat(depois.quantidadeDisponivel()).isEqualTo(5);
+        assertThat(depois.situacao()).isEqualTo(SituacaoDoEstoque.NORMAL);
+    }
+
+    @Test
     void darBaixaSemUnidadesSuficientesEhRecusado() {
         assertThatThrownBy(() -> DadosDeTeste.estoque(1).darBaixa(new Quantidade(2), DadosDeTeste.MOMENTO))
                 .hasMessage("Estoque insuficiente.");
