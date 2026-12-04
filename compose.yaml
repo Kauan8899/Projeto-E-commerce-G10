@@ -1,32 +1,31 @@
+# Sobe o MongoDB e a aplicação. Antes, copie .env.exemplo para .env e troque as senhas.
+name: g10-store
+
 services:
-  db:
-    image: mysql:8.4
+  mongo:
+    image: mongo:8.0
     environment:
-      MYSQL_DATABASE: g10_entrega2
-      MYSQL_USER: g10
-      MYSQL_PASSWORD: ${G10_DB_PASSWORD:?Defina G10_DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${G10_DB_ROOT_PASSWORD:?Defina G10_DB_ROOT_PASSWORD}
+      MONGO_INITDB_ROOT_USERNAME: ${G10_MONGO_USUARIO:?Defina G10_MONGO_USUARIO no .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${G10_MONGO_SENHA:?Defina G10_MONGO_SENHA no .env}
     volumes:
-      - dados:/var/lib/mysql
-      - ./sql/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./sql/02-demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
-      - ./sql/03-pedidos.sql:/docker-entrypoint-initdb.d/03-pedidos.sql:ro
+      - dados-mongo:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -ug10 -p\"$$MYSQL_PASSWORD\" g10_entrega2 -e 'SELECT 1 FROM pagamento LIMIT 1' >/dev/null 2>&1"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
       timeout: 5s
-      retries: 40
-  web:
+      retries: 30
+
+  app:
     build: .
     environment:
-      G10_DB_URL: jdbc:mysql://db:3306/g10_entrega2?allowPublicKeyRetrieval=true&sslMode=DISABLED
-      G10_DB_USER: g10
-      G10_DB_PASSWORD: ${G10_DB_PASSWORD}
-      G10_ADMIN_TOKEN: ${G10_ADMIN_TOKEN:-}
+      G10_MONGODB_URI: mongodb://${G10_MONGO_USUARIO}:${G10_MONGO_SENHA}@mongo:27017/g10_store?authSource=admin
+      G10_ADMIN_EMAIL: ${G10_ADMIN_EMAIL:-}
+      G10_ADMIN_SENHA: ${G10_ADMIN_SENHA:-}
     depends_on:
-      db:
+      mongo:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
+
 volumes:
-  dados: {}
+  dados-mongo: {}

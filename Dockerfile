@@ -1,9 +1,19 @@
-FROM maven:3.9-eclipse-temurin-17 AS build
-WORKDIR /app
-COPY pom.xml .
+# Estágio 1: compila o WAR com o Maven Wrapper do projeto.
+# Os testes não rodam aqui porque usam Testcontainers (precisam de Docker); eles rodam no GitHub Actions
+# e localmente com ./mvnw verify.
+FROM eclipse-temurin:17-jdk AS compilacao
+WORKDIR /codigo
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
+RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -q dependency:go-offline
 COPY src src
-COPY sql/03-pedidos.sql sql/03-pedidos.sql
-RUN mvn --batch-mode clean verify
+RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -q package -DskipTests -Djacoco.skip=true
 
-FROM tomcat:9.0-jdk17-temurin
-COPY --from=build /app/target/g10.war /usr/local/tomcat/webapps/g10.war
+# Estágio 2: imagem final só com o Java de execução e o WAR executável (Tomcat embutido).
+FROM eclipse-temurin:17-jre
+RUN groupadd --system loja && useradd --system --gid loja --home-dir /app loja
+WORKDIR /app
+COPY --from=compilacao --chown=loja:loja /codigo/target/g10-store.war g10-store.war
+USER loja
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/g10-store.war"]
