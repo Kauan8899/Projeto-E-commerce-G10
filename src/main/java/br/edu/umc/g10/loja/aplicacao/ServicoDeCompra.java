@@ -48,10 +48,7 @@ public class ServicoDeCompra {
         Pedido pedido = montarPedido(emailDoCliente, carrinhoAtualizado, entrega, observacoes);
         List<ItemDoCarrinho> itensBaixados = new ArrayList<>();
         try {
-            for (ItemDoCarrinho item : carrinhoAtualizado.itens()) {
-                darBaixa(item, pedido.dataCriacao());
-                itensBaixados.add(item);
-            }
+            carrinhoAtualizado.itens().forEach(item -> darBaixa(item, pedido.dataCriacao(), itensBaixados));
             return pedidos.salvar(pedido);
         } catch (RuntimeException falha) {
             itensBaixados.forEach(item -> produtos.devolverAoEstoque(item.produto().id(), item.quantidade()));
@@ -79,11 +76,13 @@ public class ServicoDeCompra {
         return atualizado;
     }
 
-    private void darBaixa(ItemDoCarrinho item, Instant momento) {
+    /** Baixa o estoque de um item e o registra entre os já baixados, para poder devolvê-lo se algo falhar depois. */
+    private void darBaixa(ItemDoCarrinho item, Instant momento, List<ItemDoCarrinho> itensBaixados) {
         if (!produtos.darBaixaNoEstoque(item.produto().id(), item.quantidade(), momento)) {
             throw new RegraDeNegocioVioladaException(
                     "O estoque de " + item.produto().nome() + " mudou enquanto você comprava. Atualize o carrinho.");
         }
+        itensBaixados.add(item);
     }
 
     private static RegraDeNegocioVioladaException produtoIndisponivel(ItemDoCarrinho item) {
