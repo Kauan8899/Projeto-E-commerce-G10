@@ -4,13 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Import;
 
 /** Garante que todas as peças da aplicação se conectam quando o Spring Boot sobe com um MongoDB real. */
-@SpringBootTest
-@Import(ContainerDoMongoParaTestes.class)
+@TesteDeIntegracao
 class AplicacaoLojaContextoTest {
 
     @Autowired
