@@ -95,6 +95,13 @@ class ConfiguracaoDeSegurancaTest {
     }
 
     @Test
+    void telaDeEntrarAbreComQualquerAvisoNaUrl() throws Exception {
+        for (String aviso : new String[] {"", "?erro", "?saiu", "?cadastrado"}) {
+            mvc.perform(get("/entrar" + aviso)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void loginPelaTelaAutenticaRegistraOAcessoEVoltaParaOCatalogo() throws Exception {
         mvc.perform(formLogin("/entrar").user("email", CLIENTE).password("senha", SENHA))
                 .andExpect(redirectedUrl("/"))

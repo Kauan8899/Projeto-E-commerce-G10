@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Resumo de valores de um pedido (prévia ou gravado). Espera a variável "resumo" com um Pedido. --%>
+<div class="resumo">
+    <div class="linha-resumo"><span>Subtotal (<c:out value="${resumo.quantidadeDeUnidades()}"/> un.)</span><span><c:out value="${resumo.subtotal.formatado()}"/></span></div>
+    <div class="linha-resumo desconto"><span>Desconto PIX (5%)</span><span>- <c:out value="${resumo.valorDesconto.formatado()}"/></span></div>
+    <div class="linha-resumo"><span>Frete</span><span><c:out value="${resumo.valorFrete.formatado()}"/></span></div>
+    <div class="descricao-frete"><c:out value="${resumo.descricaoEntrega}"/> · <c:out value="${resumo.prazoEntregaEmDias}"/> dia(s) · previsão <c:out value="${Formatos.data(resumo.dataPrevistaDeEntrega())}"/></div>
+    <div class="linha-resumo total"><span>Total</span><span><c:out value="${resumo.total.formatado()}"/></span></div>
+</div>

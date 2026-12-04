@@ -54,7 +54,7 @@ public class ConfiguracaoDeSeguranca {
         return http
                 .authorizeHttpRequests(regras -> regras
                         .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/cadastro", "/css/**", "/imagens/**",
+                        .requestMatchers(HttpMethod.GET, "/", "/entrar", "/cadastro", "/css/**", "/imagens/**",
                                 "/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/cadastro").permitAll()

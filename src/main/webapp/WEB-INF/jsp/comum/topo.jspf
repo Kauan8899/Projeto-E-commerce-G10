@@ -1,0 +1,41 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ page import="br.edu.umc.g10.loja.apresentacao.web.Formatos" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><c:out value="${tituloDaPagina}"/> | G10 Store</title>
+    <link rel="stylesheet" href="<c:url value='/css/loja.css'/>">
+</head>
+<body>
+<header class="topo">
+    <a class="logo" href="<c:url value='/'/>">G10 <span>Store</span></a>
+    <form class="pesquisa" action="<c:url value='/'/>" method="get" role="search">
+        <input type="search" name="busca" value="<c:out value='${busca}'/>"
+               placeholder="Buscar por nome, marca ou modelo" aria-label="Buscar produtos">
+        <button type="submit">Buscar</button>
+    </form>
+    <nav class="menu" aria-label="Menu principal">
+        <c:choose>
+            <c:when test="${not empty pageContext.request.userPrincipal}">
+                <a href="<c:url value='/carrinho'/>">Carrinho<span class="contador"><c:out value="${empty quantidadeNoCarrinho ? 0 : quantidadeNoCarrinho}"/></span></a>
+                <a href="<c:url value='/pedidos'/>">Meus pedidos</a>
+                <a href="<c:url value='/conta/senha'/>">Alterar senha</a>
+                <form action="<c:url value='/sair'/>" method="post">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                    <button type="submit" class="link">Sair</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <a href="<c:url value='/entrar'/>">Entrar</a>
+                <a class="botao botao-secundario" href="<c:url value='/cadastro'/>">Criar conta</a>
+            </c:otherwise>
+        </c:choose>
+    </nav>
+</header>
+<main>
+<c:if test="${not empty erro}">
+    <div class="aviso aviso-erro" role="alert"><c:out value="${erro}"/></div>
+</c:if>
