@@ -15,18 +15,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.edu.umc.g10.loja.DadosDeTeste;
+import br.edu.umc.g10.loja.BancoDeTeste;
 import br.edu.umc.g10.loja.TesteDeIntegracao;
 import br.edu.umc.g10.loja.dominio.cliente.Email;
 import br.edu.umc.g10.loja.dominio.cliente.RepositorioDeClientes;
-import br.edu.umc.g10.loja.infraestrutura.persistencia.RepositorioDeClientesMongo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultMatcher;
@@ -34,9 +30,9 @@ import org.springframework.test.web.servlet.ResultMatcher;
 @TesteDeIntegracao
 class ConfiguracaoDeSegurancaTest {
 
-    private static final String SENHA = "senhaForte123";
-    private static final String CLIENTE = "maria@example.com";
-    private static final String ADMINISTRADOR = "admin@example.com";
+    private static final String SENHA = BancoDeTeste.SENHA;
+    private static final String CLIENTE = BancoDeTeste.CLIENTE;
+    private static final String ADMINISTRADOR = BancoDeTeste.ADMINISTRADOR;
 
     @Autowired
     private MockMvc mvc;
@@ -45,16 +41,11 @@ class ConfiguracaoDeSegurancaTest {
     private RepositorioDeClientes clientes;
 
     @Autowired
-    private PasswordEncoder codificador;
-
-    @Autowired
-    private MongoTemplate mongo;
+    private BancoDeTeste banco;
 
     @BeforeEach
     void cadastrarClienteEAdministrador() {
-        mongo.remove(new Query(), RepositorioDeClientesMongo.COLECAO);
-        clientes.salvar(DadosDeTeste.cliente().comId(null).comSenha(codificador.encode(SENHA)));
-        clientes.salvar(DadosDeTeste.administrador().comId(null).comSenha(codificador.encode(SENHA)));
+        banco.recomecarComClienteEAdministrador();
     }
 
     @Test
