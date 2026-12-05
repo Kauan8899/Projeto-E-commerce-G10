@@ -93,7 +93,7 @@ src/main/webapp/
 └── imagens/produtos/                  fotos dos produtos de demonstração
 
 src/test/java/...                      espelha os pacotes de main
-docs/diagramas/                        diagramas de classes e de sequência (Mermaid)
+docs/diagramas/                        diagramas de classes e de sequência (PNG + .drawio)
 docs/roteiro-de-apresentacao.md        roteiro da apresentação e perguntas prováveis
 ```
 
@@ -196,7 +196,7 @@ O mesmo vale para `CodificadorDeSenhas` (aplicação) e `CodificadorDeSenhasBCry
 | **O**: aberto/fechado | Um adicional de entrega novo é uma classe decorator nova mais uma constante no enum; nada existente muda | [`AdicionalDeEntrega`](src/main/java/br/edu/umc/g10/loja/dominio/entrega/AdicionalDeEntrega.java) |
 | **L**: substituição de Liskov | Qualquer `Frete`, decorado ou não, é usado no lugar do outro; qualquer fábrica substitui a `FabricaDeFrete` | `ConstrutorDePedido` só conhece `Frete` |
 | **I**: segregação de interfaces | Portas pequenas, cada uma com o que o caso de uso precisa | [`CodificadorDeSenhas`](src/main/java/br/edu/umc/g10/loja/aplicacao/CodificadorDeSenhas.java) tem 2 métodos |
-| **D**: inversão de dependência | Serviços dependem das interfaces do domínio; os adaptadores MongoDB e BCrypt são injetados pelo Spring | [diagrama de camadas](docs/diagramas/camadas.md) |
+| **D**: inversão de dependência | Serviços dependem das interfaces do domínio; os adaptadores MongoDB e BCrypt são injetados pelo Spring | [diagrama de camadas](docs/diagramas/classes-camadas.png) |
 
 ## Calistenia de Objetos
 
@@ -326,35 +326,14 @@ curl -u "admin@g10store.com.br:SENHA_DO_ENV" -H "Content-Type: application/json"
 
 ## Diagramas
 
-Todos em [`docs/diagramas`](docs/diagramas), em Mermaid (o GitHub desenha na própria página):
+Feitos no draw.io, em [`docs/diagramas`](docs/diagramas): cada um tem a imagem (`.png`) e o arquivo editável (`.drawio`).
 
-- Classes: [domínio com 1:1 e 1:n](docs/diagramas/classes-do-dominio.md) · [Decorator e Factory Method](docs/diagramas/decorator-e-factory-method.md) · [Command e Builder](docs/diagramas/command-e-builder.md) · [camadas e DIP](docs/diagramas/camadas.md)
-- Sequência: [finalizar compra](docs/diagramas/sequencia-finalizar-compra.md) · [login](docs/diagramas/sequencia-login.md) · [cadastrar produto pela API](docs/diagramas/sequencia-cadastrar-produto-api.md)
+- Classes: [domínio com 1:1 e 1:n](docs/diagramas/classes-do-dominio.png) · [Decorator](docs/diagramas/classes-decorator.png) · [Factory Method](docs/diagramas/classes-factory-method.png) · [Command e Builder](docs/diagramas/classes-command-e-builder.png) · [camadas e DIP](docs/diagramas/classes-camadas.png)
+- Sequência: [finalizar compra](docs/diagramas/sequencia-finalizar-compra.png) · [login](docs/diagramas/sequencia-login.png) · [cadastrar produto pela API](docs/diagramas/sequencia-cadastrar-produto-api.png)
 
-```mermaid
-classDiagram
-    direction LR
-    class Frete {
-        <<interface>>
-        +getDescricao() String
-        +custo() Dinheiro
-    }
-    class FreteDecorator {
-        <<abstract>>
-        #Frete freteDecorado
-    }
-    Frete <|.. FreteNormal
-    Frete <|.. FreteExpresso
-    Frete <|.. FreteDecorator
-    FreteDecorator o-- Frete
-    FreteDecorator <|-- SeguroContraQuedas
-    FreteDecorator <|-- SeguroContraRoubos
-    FreteDecorator <|-- EmbalagemParaPresente
-    FabricaDeFrete <|-- FabricaDeFreteNormal
-    FabricaDeFrete <|-- FabricaDeFreteExpresso
-    FabricaDeFreteNormal ..> FreteNormal : criarFreteBase()
-    FabricaDeFreteExpresso ..> FreteExpresso : criarFreteBase()
-```
+![Diagrama de classes do Decorator](docs/diagramas/classes-decorator.png)
+
+![Diagrama de sequência de finalizar a compra](docs/diagramas/sequencia-finalizar-compra.png)
 
 ## Testes e cobertura
 
@@ -442,14 +421,14 @@ O [workflow do GitHub Actions](.github/workflows/build.yml) roda a cada push e p
 
 | Critério (especificação M2) | Onde |
 |---|---|
-| Decorator sem framework, no padrão da aula | [`dominio/entrega`](src/main/java/br/edu/umc/g10/loja/dominio/entrega) · [diagrama](docs/diagramas/decorator-e-factory-method.md) · [testes](src/test/java/br/edu/umc/g10/loja/dominio/entrega/DecoratorDeFreteTest.java) |
+| Decorator sem framework, no padrão da aula | [`dominio/entrega`](src/main/java/br/edu/umc/g10/loja/dominio/entrega) · [diagrama](docs/diagramas/classes-decorator.png) · [testes](src/test/java/br/edu/umc/g10/loja/dominio/entrega/DecoratorDeFreteTest.java) |
 | Demais padrões aplicados com propósito | Factory Method, Command, Builder, Repository/portas e adaptadores, MVC, DTO ([seção](#padrões-de-projeto)) |
-| SOLID | [tabela](#solid) e [diagrama de camadas](docs/diagramas/camadas.md) |
+| SOLID | [tabela](#solid) e [diagrama de camadas](docs/diagramas/classes-camadas.png) |
 | Calistenia de Objetos | [tabela](#calistenia-de-objetos) |
 | Testes unitários automatizados | 174 testes, 100% de linhas e ramificações ([seção](#testes-e-cobertura)) |
 | GitHub + README | este arquivo, histórico com Conventional Commits e CI |
 | Padrões REST | `/api/v1`, verbos e status corretos, `Location`, paginação, `ProblemDetail`, Swagger ([seção](#api-rest)) |
-| Relacionamentos 1:1 e 1:n | [seção](#mongodb-e-relacionamentos) e [diagrama de domínio](docs/diagramas/classes-do-dominio.md) |
+| Relacionamentos 1:1 e 1:n | [seção](#mongodb-e-relacionamentos) e [diagrama de domínio](docs/diagramas/classes-do-dominio.png) |
 | Diagramas de classes e de sequência | [`docs/diagramas`](docs/diagramas) |
 | Entidades com 10 atributos ou mais | [tabela](#entidades-e-atributos) |
 | Bônus: banco NoSQL | MongoDB como único banco |

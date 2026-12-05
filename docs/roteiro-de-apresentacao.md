@@ -11,11 +11,11 @@ Duração sugerida: 15 minutos de demonstração e 5 de perguntas. Antes de come
 
 - O que a loja faz: catálogo, carrinho, entrega com adicionais, pagamento PIX simulado com 5% de desconto, histórico de pedidos e API REST.
 - Mostrar a árvore de pacotes: `dominio` (sem framework), `aplicacao`, `infraestrutura`, `apresentacao`.
-- Abrir o [diagrama de camadas](diagramas/camadas.md): as setas apontam para o domínio (DIP).
+- Abrir o [diagrama de camadas](diagramas/classes-camadas.png): as setas apontam para o domínio (DIP).
 
 ## 2. Decorator (Kauan, 3 min)
 
-- Abrir lado a lado a Cafeteria da aula e o pacote `dominio/entrega`:
+- Abrir lado a lado a Cafeteria da aula e o [diagrama do Decorator](diagramas/classes-decorator.png):
   `Frete` (≈ `Bebida`), `FreteNormal` (≈ `Cafe`), `FreteDecorator` (≈ `CondimentoDecorator`), `SeguroContraQuedas` (≈ `Leite`).
 - Destacar: referência `protected final Frete freteDecorado`, `getDescricao()` concatenando e `custo()` somando; nenhuma anotação do Spring no pacote.
 - Rodar `DecoratorDeFreteTest` no IntelliJ.
@@ -23,7 +23,7 @@ Duração sugerida: 15 minutos de demonstração e 5 de perguntas. Antes de come
 
 ## 3. Factory Method, Command e Builder (Kauan, 3 min)
 
-- `FabricaDeFrete.criarFrete` é `final` e chama o método fábrica `criarFreteBase()`; cada modalidade tem a sua fábrica (`ModalidadeDeEntrega.fabrica()`), sem `if`/`switch`.
+- Mostrar o [diagrama do Factory Method](diagramas/classes-factory-method.png): `FabricaDeFrete.criarFrete` é `final` e chama o método fábrica `criarFreteBase()`; cada modalidade tem a sua fábrica (`ModalidadeDeEntrega.fabrica()`), sem `if`/`switch`.
 - Command: botões do carrinho → `AdicionarAoCarrinho`, `AlterarQuantidadeNoCarrinho`, `RemoverDoCarrinho`, executados pelo `ServicoDeCarrinho` (Invoker).
 - Builder: `ConstrutorDePedido` monta o pedido com desconto, frete, prazo e pagamento.
 
